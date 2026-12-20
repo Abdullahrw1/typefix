@@ -547,3 +547,107 @@ setupLanguage(() => {
     if (previewReady) warn();
   }
 });
+
+function setupHomeNavigation() {
+  const editor = $("editor");
+  const originalBrand = document.querySelector("header .brand");
+  const homeButton = document.createElement("button");
+  homeButton.type = "button";
+  homeButton.className = originalBrand.className;
+  homeButton.style.paddingInline = "0";
+  homeButton.append(...originalBrand.childNodes);
+  homeButton.querySelector("i").setAttribute("aria-hidden", "true");
+  originalBrand.replaceWith(homeButton);
+
+  const confirmExit = document.createElement("dialog");
+  confirmExit.setAttribute("aria-labelledby", "exitTitle");
+  confirmExit.setAttribute("aria-describedby", "exitMessage");
+  confirmExit.innerHTML = '<h2 id="exitTitle"></h2><p id="exitMessage"></p>' +
+    '<div class="row"><button type="button" class="primary" id="keepEditing" autofocus></button>' +
+    '<button type="button" class="danger" id="exitToHome"></button></div>';
+  document.body.append(confirmExit);
+
+  function labelHome() {
+    const label = t("Typefix home", "الرئيسية في Typefix");
+    homeButton.setAttribute("aria-label", label);
+    homeButton.title = label;
+  }
+
+  function askToLeave() {
+    if (confirmExit.open) return;
+    $("exitTitle").textContent = t("Return to the homepage?", "العودة إلى الصفحة الرئيسية؟");
+    $("exitMessage").textContent = dirty()
+      ? t("Your unsaved changes will be lost.", "ستفقد التعديلات التي لم تحفظها.")
+      : t("Returning home will close the open PDF.", "ستُغلق ملف PDF المفتوح عند العودة إلى الرئيسية.");
+    $("keepEditing").textContent = t("Keep editing", "تابع التحرير");
+    $("exitToHome").textContent = t("Exit to home", "اخرج إلى الرئيسية");
+    confirmExit.showModal();
+  }
+
+  function clearEditor() {
+    restoreView();
+    resetPanel();
+    file = info = saved = null;
+    page = zoom = 0;
+    edits = [];
+    past = [];
+    future = [];
+    copiedStyle = null;
+    pictures.clear();
+    $("filename").textContent = "";
+    $("image").removeAttribute("src");
+    $("targets").replaceChildren();
+    $("layer").replaceChildren();
+    $("historyList").replaceChildren();
+    $("value").value = "";
+    $("drop").hidden = true;
+    editor.hidden = true;
+    $("actions").hidden = true;
+    $("home").hidden = false;
+    $("privacy").hidden = false;
+    document.querySelectorAll("dialog[open]").forEach(dialog => dialog.close());
+    tell("");
+    window.scrollTo(0, 0);
+    $("open").focus({preventScroll:true});
+  }
+
+  function removeEditorHash() {
+    if (location.hash !== "#edit") return;
+    const url = new URL(location.href);
+    url.hash = "";
+    history.replaceState(history.state, "", url);
+  }
+
+  removeEditorHash();
+  const route = new MutationObserver(() => {
+    if (!editor.hidden && location.hash !== "#edit") {
+      history.pushState(null, "", "#edit");
+    }
+  });
+  route.observe(editor, {attributes:true, attributeFilter:["hidden"]});
+  new MutationObserver(labelHome).observe(document.documentElement, {
+    attributes:true, attributeFilter:["lang"]
+  });
+  labelHome();
+
+  homeButton.onclick = () => {
+    if (file) askToLeave();
+    else window.scrollTo(0, 0);
+  };
+  $("keepEditing").onclick = () => confirmExit.close();
+  $("exitToHome").onclick = () => {
+    clearEditor();
+    if (location.hash === "#edit") history.back();
+  };
+
+  window.addEventListener("popstate", () => {
+    if (!file) {
+      removeEditorHash();
+    } else if (location.hash !== "#edit") {
+      history.pushState(null, "", "#edit");
+      askToLeave();
+    }
+  });
+}
+
+setupHomeNavigation();
