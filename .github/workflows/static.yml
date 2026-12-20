@@ -1,0 +1,37 @@
+name: Publish Typefix to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: github-pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.publish.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/configure-pages@v5
+      - name: Assemble the browser editor
+        run: |
+          mkdir publish
+          unzip -q browser-runtime.zip -d publish
+          cp index.html ui.css app.js documents.js engine.js i18n.js pictures.js publish/
+          test -s publish/pdf.worker.min.mjs
+          test -s publish/sample.pdf
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: publish
+      - uses: actions/deploy-pages@v4
+        id: publish
