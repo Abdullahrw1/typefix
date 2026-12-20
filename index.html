@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:,"><title>Typefix · PDF editor</title>
+<link rel="stylesheet" href="./ui.css">
+<script src="./writer.js" defer></script>
+<script type="module" src="./app.js"></script>
+</head>
+<body>
+<header>
+  <div class="brand"><i>T</i>Typefix</div>
+  <span id="filename" dir="auto"></span>
+  <button id="language" type="button" lang="ar" dir="rtl">العربية</button>
+  <div class="right" id="privacy"><span class="dot"></span> On this device</div>
+  <div class="right" id="actions" hidden>
+    <button id="openAnother">Open PDF</button>
+    <button class="primary" id="save">Save copy</button>
+  </div>
+</header>
+<input type="file" id="file" accept=".pdf,application/pdf,image/png,image/jpeg" hidden>
+<main id="home">
+  <section>
+    <h1>Edit your <em>PDF.</em></h1>
+    <p>Change text, place a logo, sign a form or combine pages. Your files stay on this device.</p>
+    <div class="open"><button id="open" class="primary">Open PDF</button> <span>or drop it here</span></div>
+    <button id="photos" class="link">Photos to PDF</button>
+    <button id="sample" class="link">Try a sample PDF</button>
+  </section>
+  <button class="specimen" id="example" aria-label="Try the sample letter">
+    <span class="sheet" lang="en" dir="ltr">
+      <span class="folio">Folio Press <small>EDITORIAL OFFICE</small></span>
+      <span class="letter">A letter to the editor</span>
+      <span class="greeting">Dear <span class="word">Morgan</span>,</span>
+      <span class="paragraph">Thank you for sending the revised manuscript.<br>We are ready to print the first edition in March.</span>
+      <span class="measure">Times-Roman <b>15 pt</b></span>
+    </span>
+  </button>
+</main>
+<main id="editor" hidden>
+  <nav aria-label="Editing tools">
+    <div class="tools">
+      <button data-tool="edit" aria-pressed="true">Edit text</button>
+      <button data-tool="add" aria-pressed="false">+ Add text</button>
+      <button data-tool="check" aria-pressed="false">✓ Check</button>
+      <button data-tool="image" aria-pressed="false">Logos</button>
+      <button id="sign">Sign</button>
+      <button id="search">Find</button>
+      <button id="organize">Pages</button>
+      <button id="compress">Compress</button>
+    </div>
+    <div class="history"><button id="undo" title="Undo (⌘Z)" aria-label="Undo">↶</button><button id="redo" title="Redo (⇧⌘Z)" aria-label="Redo">↷</button></div>
+    <div class="pages">
+      <button id="prev" aria-label="Previous page"><span>‹</span></button>
+      <label><input id="page" type="number" min="1" value="1" aria-label="Page number"> / <span id="count"></span></label>
+      <button id="next" aria-label="Next page"><span>›</span></button>
+    </div>
+    <div class="zoom"><button id="minus" aria-label="Zoom out">−</button><button id="fit" title="Fit to width"></button><button id="plus" aria-label="Zoom in">+</button></div>
+  </nav>
+  <div id="desk" dir="ltr">
+    <div id="paper"><img id="image" alt="PDF page preview" draggable="false"><div id="targets"></div><div id="layer" hidden></div></div>
+  </div>
+  <aside id="panel">
+    <section id="logos" hidden>
+      <h2>Logos & images</h2>
+      <p id="logoHelp">Tap an image to move or copy it. Drag a box to copy a logo printed on the page.</p>
+      <div class="pairs"><button id="uploadLogo" class="primary">Add image</button><button id="crop">Copy area</button></div>
+      <input type="file" hidden id="logoFile" accept="image/png,image/jpeg,image/webp">
+      <div id="library"></div>
+      <div id="placement" hidden>
+        <div class="row"><h2 id="objectName">Placement</h2><button id="closeObject" aria-label="Deselect image">×</button></div>
+        <p>Drag to move. Pull the corner to resize. Measurements are in PDF points.</p>
+        <div class="fields">
+          <label>Left<input type="number" id="left" step="0.1"></label>
+          <label>Top<input type="number" id="top" step="0.1"></label>
+          <label>Width<input type="number" id="width" min="1" step="0.1"></label>
+          <label>Height<input type="number" id="height" min="1" step="0.1"></label>
+        </div>
+        <div class="pairs"><button id="centerImage">Center</button><button id="copyImage">Duplicate</button>
+        <button id="repeat">All pages</button><button id="keep">Save logo</button>
+        <button id="deleteImage" class="danger">Remove</button><button id="finishImage" class="primary">Done</button></div>
+      </div>
+    </section>
+    <section id="help">
+      <h2 id="hint"></h2>
+      <p id="instructions"></p>
+      <label id="outlines"><input type="checkbox" id="show"> Show editable text</label>
+      <button id="compare">View original</button>
+      <div id="historyList"></div>
+    </section>
+    <form id="inspector" hidden>
+      <div class="row"><h2 id="title">Edit text</h2><button type="button" id="cancel" aria-label="Cancel edit">×</button></div>
+      <label id="textLabel">Text<textarea rows="3" id="value" dir="auto" maxlength="4000" spellcheck="false"></textarea></label>
+      <div class="pairs" id="textActions"><button type="button" id="insertDate">Today’s date</button><button type="button" id="copyStyle">Copy style</button></div>
+      <div id="fontInfo">
+        <label>Typeface<select id="face"></select></label>
+        <div id="source"></div>
+      </div>
+      <div class="fields">
+        <label>Size (pt)<input id="size" required type="number" step="any" min="0.1" max="1000"></label>
+        <label id="spaceLabel">Spacing ± (pt)<input id="track" required type="number" step="any" min="-50" max="50"></label>
+        <label>Move right (pt)<input id="dx" required type="number" step="any"></label>
+        <label>Move down (pt)<input id="dy" required type="number" step="any"></label>
+      </div>
+      <label class="color">Color<input id="color" type="color"></label>
+      <div id="match" role="status"></div>
+      <div id="warning"></div>
+      <button type="button" id="fitText" hidden>Fit to original width</button>
+      <div class="row"><button id="remove" type="button">Remove</button><button id="apply" class="primary">Apply edit</button></div>
+    </form>
+  </aside>
+</main>
+<input id="photoFiles" type="file" accept="image/jpeg,image/png" multiple hidden>
+<input id="extraFiles" type="file" accept=".pdf,application/pdf,image/jpeg,image/png" multiple hidden>
+<dialog id="signature">
+  <div class="row"><h2>Draw your signature</h2><button data-close aria-label="Close">×</button></div>
+  <p>Use your finger or mouse. You can move it after placing it.</p>
+  <canvas id="pad" width="1200" height="440"></canvas>
+  <div class="row"><button id="clearPad">Clear</button><button class="primary" id="placeSign">Place signature</button></div>
+</dialog>
+<dialog id="finder">
+  <div class="row"><h2>Find & replace</h2><button data-close aria-label="Close">×</button></div>
+  <form id="searchForm">
+    <label>Find text<input id="query" dir="auto" placeholder="Name or phrase" required></label>
+    <label>Replace with<input id="replacement" dir="auto" placeholder="Leave empty to remove"></label>
+    <div class="row"><label><input id="case" type="checkbox"> Match case</label><button id="findNow">Find matches</button></div>
+  </form>
+  <p id="summary">Search editable lines across the document.</p>
+  <div id="matches"></div>
+  <button id="replaceAll" hidden class="primary">Replace selected</button>
+</dialog>
+<dialog id="pagesDialog">
+  <div class="row"><h2>Organize pages</h2><button data-close aria-label="Close">×</button></div>
+  <p>Reorder or rotate pages. Select the pages you want to extract.</p>
+  <div class="row"><button id="append">+ PDF or photos</button><button id="blank">+ Blank page</button></div>
+  <div id="cards"></div>
+  <div class="row"><button id="extract">Save selected</button><button id="applyPages" class="primary">Apply pages</button></div>
+</dialog>
+<dialog id="sizeDialog">
+  <div class="row"><h2>Compress PDF</h2><button data-close aria-label="Close">×</button></div>
+  <p>Reduce large photos and scans. Text stays searchable. Results depend on the images in your file.</p>
+  <label>Image quality<select id="quality"><option value="0.8">High</option><option value="0.58">Smaller file</option></select></label>
+  <p id="sizes"></p><div class="row"><button id="measure">Check size</button><button class="primary" id="downloadSmall" disabled>Save smaller copy</button></div>
+</dialog>
+<div id="message" role="status" hidden></div>
+<div id="drop" hidden>Drop a PDF to open</div>
+</body>
+</html>
+
