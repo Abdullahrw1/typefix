@@ -294,6 +294,20 @@ async function apply(doc,index,analysis,edits) {
   return changes;
 }
 
+// pdf.js hands a font to the page only after the browser has loaded it.
+// Safari (iPhone) loads fonts slower than Chrome, so wait for every font the
+// page uses before reading its lines; otherwise the page looks like a scan.
+function fontsReady(pdfPage,ops){
+  const ids=new Set();
+  ops.fnArray.forEach((op,i)=>{ if(op===OPS.setFont) ids.add(ops.argsArray[i][0]); });
+  const wait=id=>new Promise(done=>{
+    if(pdfPage.commonObjs.has(id)) return done();
+    pdfPage.commonObjs.get(id,()=>done());
+  });
+  const limit=new Promise(done=>setTimeout(done,15000));
+  return Promise.race([Promise.all([...ids].map(wait)),limit]);
+}
+
 const cache=new WeakMap();
 async function open(blob){
   const data=new Uint8Array(await blob.arrayBuffer());
@@ -306,7 +320,9 @@ async function analyze(file,index) {
     const pdfPage=await file.reader.getPage(index+1);
     const viewport=pdfPage.getViewport({scale:1});
     let info;
-    try { info=readPage(pdfPage,file.source.getPage(index),await pdfPage.getOperatorList()); }
+    const ops=await pdfPage.getOperatorList();
+    await fontsReady(pdfPage,ops);
+    try { info=readPage(pdfPage,file.source.getPage(index),ops); }
     catch { info={rows:[],raw:""}; }
     const page = file.source.getPage(index);
     if (!info.raw) {
