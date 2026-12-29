@@ -131,7 +131,7 @@ async function readPictures(automatic) {
   if(found && sure<60) return tell("This looks like handwriting or artwork, which Typefix cannot read well. Check every word.",8000);
   const unsure=info.lines.filter(l=>l.doubt?.length).length;
   tell(!found ? automatic ? "" : "No more text was found on this page." :
-    t(found+(found === 1 ? " line" : " lines")+" found.","عدد السطور المقروءة: "+found+".")+(unsure ? " "+t(unsure+" marked in orange may have a misread word.","راجع السطور المعلّمة بالبرتقالي ("+unsure+")، فقد تحتوي على كلمة غير دقيقة.") : ""),6000);
+    t(found+(found === 1 ? " line" : " lines")+" found.","الأسطر اللي طلعت: "+found+".")+(unsure ? " "+t(unsure+" marked in orange may have a misread word.","الأسطر البرتقالية ("+unsure+") ممكن فيها كلمة انقرت غلط، راجعها.") : ""),6000);
 }
 
 
@@ -268,7 +268,7 @@ function updatePanel() {
   list.replaceChildren();
   if (!edits.length) return;
   const heading = document.createElement("h2");
-  heading.textContent = t("Changes (" + edits.length + ")", "التعديلات (" + edits.length + ")");
+  heading.textContent = t("Changes (" + edits.length + ")", "تعديلاتك ("+edits.length+")");
   list.append(heading);
   for (const edit of edits) {
     const btn = document.createElement("button");
@@ -309,7 +309,7 @@ function warn() {
      && x+width > t.x+1 && x < t.x+t.width-1)) {
     $("warning").textContent = t("Possible overlap. Check the preview or reduce the size.");
   } else if (selected && width > selected.width+1) {
-    $("warning").textContent = t("This line is " + (width-selected.width).toFixed(1) + " pt wider. It stays on one line.", "يزيد عرض السطر بمقدار " + (width-selected.width).toFixed(1) + " نقطة.");
+    $("warning").textContent = t("This line is " + (width-selected.width).toFixed(1) + " pt wider. It stays on one line.", "أعرض بـ "+(width-selected.width).toFixed(1)+" نقطة، وباقي على سطر واحد");
   }
 }
 
@@ -346,10 +346,10 @@ function selectLine(line, edit) {
 function showSource(line) {
   const size = line && Number(line.size.toFixed(line.ocr ? 1 : 3));
   const spacing = line && Number((line.spacing || 0).toFixed(3));
-  if (line?.ocr) return $("source").textContent = t("Read from the picture · about "+size+" pt","مقروء من الصورة · نحو "+size+" نقطة");
+  if (line?.ocr) return $("source").textContent = t("Read from the picture · about "+size+" pt","مقروء من الصورة، الخط تقريبًا "+size+" نقطة");
   $("source").textContent = line ? t(
     "Original · " + size + " pt · " + spacing + " pt spacing",
-    "الخط الأصلي · " + size + " نقطة · التباعد " + spacing + " نقطة"
+    "خط الملف · "+size+" نقطة · مسافة "+spacing+" نقطة"
   ) : "";
 }
 
@@ -576,7 +576,7 @@ $("copyStyle").onclick=()=>{
   copiedStyle={size:draft.size,color:draft.color,track:draft.track,face};
   if (commit()) {
     choose("add");
-    tell(t("Tap a blank to use this size, color and spacing in "+face+".", "اضغط على مساحة فارغة لاستخدام هذا التنسيق بخط "+face+"."));
+    tell(t("Tap a blank to use this size, color and spacing in "+face+".", "اضغط في مكان فاضي عشان تكتب بنفس الشكل، بخط "+face+"."));
   }
 };
 let showingOriginal=false;
@@ -643,19 +643,19 @@ function setupHomeNavigation() {
   document.body.append(confirmExit);
 
   function labelHome() {
-    const label = t("Typefix home", "الرئيسية في Typefix");
+    const label = t("Typefix home", "رجوع لأول شاشة");
     homeButton.setAttribute("aria-label", label);
     homeButton.title = label;
   }
 
   function askToLeave() {
     if (confirmExit.open) return;
-    $("exitTitle").textContent = t("Return to the homepage?", "العودة إلى الصفحة الرئيسية؟");
+    $("exitTitle").textContent = t("Return to the homepage?", "ترجع لأول شاشة؟");
     $("exitMessage").textContent = dirty()
-      ? t("Your unsaved changes will be lost.", "ستفقد التعديلات التي لم تحفظها.")
-      : t("Returning home will close the open PDF.", "ستُغلق ملف PDF المفتوح عند العودة إلى الرئيسية.");
-    $("keepEditing").textContent = t("Keep editing", "تابع التحرير");
-    $("exitToHome").textContent = t("Exit to home", "اخرج إلى الرئيسية");
+      ? t("Your unsaved changes will be lost.", "التعديلات اللي ما حفظتها بتروح عليك.")
+      : t("Returning home will close the open PDF.", "الرجوع يقفل الملف المفتوح.");
+    $("keepEditing").textContent = t("Keep editing", "كمّل الشغل");
+    $("exitToHome").textContent = t("Exit to home", "اطلع لأول شاشة");
     confirmExit.showModal();
   }
 

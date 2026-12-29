@@ -1,4 +1,4 @@
-import { t } from "./i18n.js";
+import { t, lines } from "./i18n.js";
 import {lineIndex,thumbnail,compress,request,finish} from "./engine.js";
 import {toPDF,Locked} from "./convert.js";
 import {anonymous} from "./privacy.js";
@@ -61,7 +61,7 @@ export function setupDocuments({state,run,tell,commit,applyChanges,exportPDF,dow
           const text=edit.text.replace(pattern,()=>replacement);
           const box=document.createElement("input");
           box.type="checkbox";box.checked=true;
-          box.setAttribute("aria-label",t("Select match on page "+(i+1),"حدّد النتيجة في الصفحة "+(i+1)));
+          box.setAttribute("aria-label",t("Select match on page "+(i+1),"اختيار نتيجة في صفحة "+(i+1)));
           const item=document.createElement("div");
           const label=button(t("p. ","ص. ")+(i+1)+"   "+edit.text,async()=>{
             $("finder").close();
@@ -76,7 +76,7 @@ export function setupDocuments({state,run,tell,commit,applyChanges,exportPDF,dow
           matches.push({box,edit:{...edit,text}});
         }
       }
-      $("summary").textContent=matches.length?t(matches.length+" matching lines. Tap a line to inspect it, or check replacements below.", "عدد السطور المطابقة "+matches.length+". اضغط على سطر لمراجعته أو حدّد ما تريد استبداله."):t("No matches in editable lines.")+(info.count>20 ? " "+t("Scanned pages in long files are searched after you read them.") : "");
+      $("summary").textContent=matches.length?t(matches.length+" matching lines. Tap a line to inspect it, or check replacements below.", "النتيجة: "+lines(matches.length)+". اضغط على أي سطر تشوف مكانه، واللي عليه صح يتبدل."):t("No matches in editable lines.")+(info.count>20 ? " "+t("Scanned pages in long files are searched after you read them.") : "");
       $("replaceAll").hidden=!matches.length;
     });
   };
@@ -97,10 +97,10 @@ export function setupDocuments({state,run,tell,commit,applyChanges,exportPDF,dow
         if(source && c.width>source.width+1)wider++;
       }
     }
-    if(!confirm(t("Update "+changes.length+" lines? "+wider+" will be wider. "+fallback+" will use a substitute font.", "هل تريد تحديث السطور المحددة ("+changes.length+")؟ سيزداد عرض "+wider+" منها، وسيُستخدم خط بديل في "+fallback+".")))return;
+    if(!confirm(t("Update "+changes.length+" lines? "+wider+" will be wider. "+fallback+" will use a substitute font.", "تبدّل "+lines(changes.length)+"؟ "+wider+" منها بيصير أعرض، و"+fallback+" بخط قريب بدل الأصلي.")))return;
     await applyChanges(next,changes[0].page);
     $("finder").close();choose("edit");
-    tell(t("Replaced "+changes.length+" lines. Undo reverses this batch.", "اكتمل استبدال النص في السطور المحددة ("+changes.length+"). يمكنك التراجع عن التغييرات دفعة واحدة."));
+    tell(t("Replaced "+changes.length+" lines. Undo reverses this batch.", "تبدل "+lines(changes.length)+". ضغطة وحدة على «تراجع» ترجعها كلها."));
   });
 
   let pages=[],documents=[],renderId=0;
@@ -131,10 +131,10 @@ export function setupDocuments({state,run,tell,commit,applyChanges,exportPDF,dow
       if(entry.thumb)img.src=entry.thumb;
       else jobs.push({entry,img});
       desc.append(check,img,document.createTextNode(entry.label));
-      const up=button("↑",()=>move(i,-1),t("Move page "+(i+1)+" up", "انقل الصفحة "+(i+1)+" لأعلى"));
-      const down=button("↓",()=>move(i,1),t("Move page "+(i+1)+" down", "انقل الصفحة "+(i+1)+" لأسفل"));
-      const rotate=button("↻",()=>{entry.turn=(entry.turn+90)%360;drawCards();},t("Rotate page "+(i+1), "أدر الصفحة "+(i+1)));
-      const remove=button("×",()=>{pages.splice(i,1);drawCards();},t("Remove page "+(i+1), "احذف الصفحة "+(i+1)));
+      const up=button("↑",()=>move(i,-1),t("Move page "+(i+1)+" up", "ارفع صفحة "+(i+1)+" لفوق"));
+      const down=button("↓",()=>move(i,1),t("Move page "+(i+1)+" down", "نزّل صفحة "+(i+1)+" لتحت"));
+      const rotate=button("↻",()=>{entry.turn=(entry.turn+90)%360;drawCards();},t("Rotate page "+(i+1), "لف صفحة "+(i+1)));
+      const remove=button("×",()=>{pages.splice(i,1);drawCards();},t("Remove page "+(i+1), "حذف صفحة "+(i+1)));
       up.disabled=i===0;down.disabled=i===pages.length-1;remove.disabled=pages.length===1;
       card.append(desc,up,down,rotate,remove);
       $("cards").append(card);
@@ -149,7 +149,7 @@ export function setupDocuments({state,run,tell,commit,applyChanges,exportPDF,dow
   function updateSelection(){
     const count=pages.filter(p=>p.checked).length;
     $("extract").disabled=!count;
-    $("extract").textContent=count?t("Save selected ("+count+")", "احفظ المحدد ("+count+")"):t("Save selected");
+    $("extract").textContent=count?t("Save selected ("+count+")", "حفظ المحدد ("+count+")"):t("Save selected");
   }
   $("organize").onclick=()=>{
     if(!commit())return;
@@ -229,10 +229,10 @@ export function setupDocuments({state,run,tell,commit,applyChanges,exportPDF,dow
     const original=await exportPDF();
     const {blob}=await compress(original,Number($("quality").value));
     if(blob.size>=original.size){
-      $("sizes").textContent=t("Already compact at "+bytes(original)+". No smaller copy at this quality.", "حجم الملف "+bytes(original)+". يتعذّر ضغطه أكثر بهذه الجودة.");return;
+      $("sizes").textContent=t("Already compact at "+bytes(original)+". No smaller copy at this quality.", "الملف حجمه "+bytes(original)+" وصغير أصلًا، ما يصغر زيادة بهذي الجودة.");return;
     }
     small=blob;
-    $("sizes").textContent=t(bytes(original)+" → "+bytes(blob)+" ("+Math.round(100*(1-blob.size/original.size))+"% smaller)", "الحجم بعد الضغط "+bytes(blob)+". نسبة التخفيض "+Math.round(100*(1-blob.size/original.size))+"٪.");
+    $("sizes").textContent=t(bytes(original)+" → "+bytes(blob)+" ("+Math.round(100*(1-blob.size/original.size))+"% smaller)", "الحجم الجديد "+bytes(blob)+"، نقص بنسبة "+Math.round(100*(1-blob.size/original.size))+"%");
     $("downloadSmall").disabled=false;
   });
   $("downloadSmall").onclick=()=>{if(small)download(small,"smaller");};

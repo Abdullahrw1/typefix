@@ -27,7 +27,7 @@ export function setupPrivacy() {
       let done = 0;
       for (const [name,size] of files) {
         const percent = Math.round(done/total*100);
-        say("Saving Typefix on this device… "+percent+"%","جارٍ حفظ Typefix على هذا الجهاز… "+percent+"%");
+        say("Saving Typefix on this device… "+percent+"%","ينزل الحين على جهازك "+percent+"%");
         if (!await store.match("./"+name)) {
           const answer = await fetch("./"+name,{cache:"no-cache"});
           if (!answer.ok) throw Error(name);

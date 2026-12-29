@@ -90,7 +90,7 @@ nav .icon{width:21px;height:21px}
 .pages label{font-variant-numeric:tabular-nums;color:var(--muted);white-space:nowrap}
 #page{width:44px;padding:6px 4px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);text-align:center;appearance:textfield;-moz-appearance:textfield}
 #page::-webkit-inner-spin-button{display:none}
-.zoom #fit{min-width:58px;font-variant-numeric:tabular-nums}
+.zoom #fit{min-width:58px;white-space:nowrap;font-variant-numeric:tabular-nums}
 #desk{overflow:auto;padding:36px;background:var(--desk);overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
 #paper{position:relative;margin:auto;background:#fff;box-shadow:0 0 0 1px #00151812,0 14px 36px -10px #00151838}
 #image{display:block;width:100%;height:100%}
@@ -196,7 +196,8 @@ dialog .row .primary:only-child,#convertDialog .row:last-child button{flex:1}
   #editor{grid-template-columns:minmax(0,1fr) 300px}
   #home section{padding-inline-end:48px}
 }
-@media(min-width:761px) and (max-width:1010px){nav{flex-wrap:wrap}.tools{flex:1 1 100%;justify-content:space-between}#home h1{font-size:54px}#home .open{flex-wrap:wrap}:root{--side:32px}.card{left:auto;right:20px}}
+@media(min-width:761px) and (max-width:1100px){nav{flex-wrap:wrap}.tools{flex:1 1 100%;justify-content:space-between}}
+@media(min-width:761px) and (max-width:1010px){#home h1{font-size:54px}#home .open{flex-wrap:wrap}:root{--side:32px}.card{left:auto;right:20px}}
 
 /* Phone */
 @media(max-width:760px){
@@ -227,14 +228,18 @@ dialog .row .primary:only-child,#convertDialog .row:last-child button{flex:1}
 
   #editor{display:block;height:auto}
   nav{flex-wrap:wrap;gap:0;padding:0;font-size:15px}
-  .tools{flex:1 1 100%;min-width:0;overflow-x:auto;gap:0;padding:6px 10px;scrollbar-width:none;overscroll-behavior-x:contain}
+  .tools{flex:1 1 100%;min-width:0;overflow-x:auto;gap:0;padding:6px 10px;border-bottom:1px solid var(--line);scrollbar-width:none;overscroll-behavior-x:contain}
   .tools::-webkit-scrollbar{display:none}
   .tools button{flex:0 0 auto;min-width:69px;padding-inline:6px}
-  nav>div:not(.tools){flex:1;justify-content:center;padding:2px 0;border-top:1px solid var(--line);border-inline-start:0}
+  nav>div:not(.tools){flex:1;justify-content:center;padding:2px 0;border:0}
   nav>.history{justify-content:flex-start;padding-inline-start:8px!important}
   nav>.zoom{justify-content:flex-end;padding-inline-end:8px!important}
   nav>div:not(.tools) button{min-height:44px}
   .zoom #fit{min-width:50px}
+  [dir=rtl] nav>div:not(.tools){flex:0 1 auto}
+  [dir=rtl] nav{justify-content:space-between}
+  [dir=rtl] nav>div:not(.tools) button{min-width:36px}
+  [dir=rtl] .zoom #fit{font-size:14px}
   #page{width:38px;font-size:16px}
   #desk{height:54dvh;padding:16px}
   #editor:has(#inspector:not([hidden])) #desk{height:40dvh}
@@ -252,5 +257,5 @@ dialog .row .primary:only-child,#convertDialog .row:last-child button{flex:1}
   #sizeDialog .row:last-child button{flex:1 1 auto}
   #cards button{width:34px}
 }
-@media(max-width:359px){nav>div:not(.tools) button{min-width:32px}.zoom #fit{min-width:44px}.where{display:none}header button{padding-inline:8px}}
+@media(max-width:359px){[dir=rtl] nav>div:not(.tools) button{min-width:28px}[dir=rtl] .zoom #fit{font-size:13px}nav>div:not(.tools) button{min-width:32px}.zoom #fit{min-width:44px}.where{display:none}header button{padding-inline:8px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}

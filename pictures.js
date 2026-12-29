@@ -55,11 +55,11 @@ export function setupPictures({state,run,applyChanges,choose,tell,commit}){
       const tile=document.createElement("div");
       const button=document.createElement("button");
       const img=new Image();
-      img.src=src;img.alt=t("Use saved logo "+(i+1),"استخدم الشعار المحفوظ رقم "+(i+1));
+      img.src=src;img.alt=t("Use saved logo "+(i+1),"استخدام الشعار المحفوظ "+(i+1));
       button.append(img);button.onclick=()=>place(src);
       const remove=document.createElement("button");
       remove.textContent="×";
-      remove.setAttribute("aria-label",t("Forget logo "+(i+1),"احذف الشعار رقم "+(i+1)));
+      remove.setAttribute("aria-label",t("Forget logo "+(i+1),"حذف الشعار المحفوظ "+(i+1)));
       remove.onclick=()=>{if(confirm(t("Remove this saved logo from this browser?")))setLibrary(library.filter(value=>value!==src));};
       tile.append(button,remove);container.append(tile);
     });
@@ -257,7 +257,7 @@ export function setupPictures({state,run,applyChanges,choose,tell,commit}){
   });
   $("repeat").onclick=action(async(item,{file,info,page,edits})=>{
     if(info.count<2)return tell(t("This document has one page."));
-    if(!confirm(t("Place a copy on the other "+(info.count-1)+" pages at the same position?", "هل تريد نسخ الصورة إلى الصفحات الأخرى في الموضع نفسه؟")))return;
+    if(!confirm(t("Place a copy on the other "+(info.count-1)+" pages at the same position?", "تحط الصورة في باقي الصفحات بنفس المكان؟")))return;
     const next=[...edits];
     for(let i=0;i<info.count;i++){
       if(i===page)continue;
