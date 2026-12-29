@@ -1,5 +1,5 @@
 // Keeps a copy of Typefix itself so it works with no connection. Your files are never stored here.
-const VERSION = "5c509cc9ddf6", CORE = ["app.js","convert.js","documents.js","engine.js","fontkit.js","i18n.js","index.html","layout.js","marked.js","ocr.js","office.js","pako.js","pdf.min.mjs","pdf.worker.min.mjs","pictures.js","privacy.js","sample.pdf","stream.js","text.js","ui.css","writer.js","zip.js"];
+const VERSION = "6fe527091061", CORE = ["app.js","convert.js","documents.js","engine.js","fontkit.js","i18n.js","index.html","layout.js","marked.js","ocr.js","office.js","pako.js","pdf.min.mjs","pdf.worker.min.mjs","pictures.js","privacy.js","sample.pdf","stream.js","text.js","ui.css","writer.js","zip.js"];
 const NAME = "typefix-"+VERSION;
 self.addEventListener("install",event => event.waitUntil((async () => {
   const store = await caches.open(NAME);

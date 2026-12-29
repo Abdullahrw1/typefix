@@ -5,8 +5,12 @@
 <!-- The browser enforces this: the page may only contact its own address. -->
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' blob: 'wasm-unsafe-eval'; worker-src 'self' blob:; connect-src 'self' blob: data:; img-src 'self' blob: data:; style-src 'self' 'unsafe-inline'; font-src 'self' blob: data:; frame-src 'self' blob:; form-action 'none'; base-uri 'none'">
 <meta name="referrer" content="no-referrer">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<link rel="icon" href="data:,"><title>Typefix · PDF editor</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="description" content="Change text in PDFs, scans and photos, sign a form or convert a file. Your files stay on this device.">
+<meta name="theme-color" content="#ffffff">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Crect width=%2232%22 height=%2232%22 rx=%228%22 fill=%22%230b4a50%22/%3E%3Cpath d=%22M8 10.5V8.6h11.5v1.9M13.75 8.6v14.8M11.4 23.4h4.7%22 fill=%22none%22 stroke=%22%23fff%22 stroke-width=%222.1%22/%3E%3Cpath d=%22M23.5 7.5v17%22 stroke=%22%238fd6d3%22 stroke-width=%222.1%22/%3E%3C/svg%3E">
+<link rel="preload" href="./fonts/geist.woff2" as="font" type="font/woff2" crossorigin>
+<title>Typefix · PDF editor</title>
 <link rel="stylesheet" href="./ui.css">
 <script src="./writer.js" defer></script>
 <script src="./fontkit.js" defer></script>
@@ -14,11 +18,12 @@
 <script type="module" src="./app.js"></script>
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="i-edit" viewBox="0 0 24 24"><path d="M4 7V5h11v2M9.5 5v14M7 19h5M19 4v16M17 4h4M17 20h4"/></symbol><symbol id="i-add" viewBox="0 0 24 24"><path d="M4 7V5h12v2M10 5v14M7.500 19h5M18.500 12v7M15 15.500h7"/></symbol><symbol id="i-check" viewBox="0 0 24 24"><path d="M4.500 12.500l5 5L19.500 7"/></symbol><symbol id="i-image" viewBox="0 0 24 24"><path d="M4 5h16v14H4zM4 16l4.500-4.500 4 4 2.500-2.500 5 5M15.500 9.500h.01"/></symbol><symbol id="i-sign" viewBox="0 0 24 24"><path d="M3 17c3.500-1 7-12 9.500-11.500 2.500.6-4 11-2 12 1.600.8 3-4 4.700-4 1.300 0 .3 2.800 1.800 2.800 1.200 0 2-.8 4-1.300M3 21h18"/></symbol><symbol id="i-find" viewBox="0 0 24 24"><path d="M10.500 17a6.500 6.500 0 1 0 0-13 6.500 6.500 0 0 0 0 13zM15.300 15.300L20.500 20.500"/></symbol><symbol id="i-pages" viewBox="0 0 24 24"><path d="M8 3.500h11.500v14H8zM4.500 7v14H16"/></symbol><symbol id="i-compress" viewBox="0 0 24 24"><path d="M12 3v6M9 6.500L12 9.500l3-3M12 21v-6M9 17.500l3-3 3 3M4 12h16"/></symbol><symbol id="i-convert" viewBox="0 0 24 24"><path d="M4 9h14M14.500 5.500L18 9l-3.500 3.500M20 16H6M9.500 12.500L6 16l3.500 3.500"/></symbol><symbol id="i-undo" viewBox="0 0 24 24"><path d="M8.500 5L4.500 9l4 4M4.500 9H14a5 5 0 0 1 0 10h-3"/></symbol><symbol id="i-redo" viewBox="0 0 24 24"><path d="M15.500 5l4 4-4 4M19.500 9H10a5 5 0 0 0 0 10h3"/></symbol><symbol id="i-back" viewBox="0 0 24 24"><path d="M14.500 6l-6 6 6 6"/></symbol><symbol id="i-next" viewBox="0 0 24 24"><path d="M9.500 6l6 6-6 6"/></symbol><symbol id="i-minus" viewBox="0 0 24 24"><path d="M6 12h12"/></symbol><symbol id="i-plus" viewBox="0 0 24 24"><path d="M6 12h12M12 6v12"/></symbol><symbol id="i-close" viewBox="0 0 24 24"><path d="M6.500 6.500l11 11M17.500 6.500l-11 11"/></symbol><symbol id="i-lock" viewBox="0 0 24 24"><path d="M6 11h12v9H6zM8.500 11V8a3.500 3.500 0 0 1 7 0v3"/></symbol></svg>
 <header>
-  <div class="brand"><i>T</i>Typefix</div>
+  <div class="brand"><i><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#0b4a50"/><path d="M8 10.5V8.6h11.5v1.9M13.75 8.6v14.8M11.4 23.4h4.7" fill="none" stroke="#fff" stroke-width="2.1"/><path d="M23.5 7.5v17" stroke="#8fd6d3" stroke-width="2.1"/></svg></i><span>Typefix</span></div>
   <span id="filename" dir="auto"></span>
   <button id="language" type="button" lang="ar" dir="rtl">العربية</button>
-  <button class="right" id="privacy" type="button"><span class="dot"></span> <span class="where">On this device</span></button>
+  <button class="right" id="privacy" type="button"><svg class="icon" aria-hidden="true"><use href="#i-lock"/></svg> <span class="where">On this device</span></button>
   <div class="right" id="actions" hidden>
     <button id="openAnother">Open file</button>
     <button class="primary" id="save">Save copy</button>
@@ -29,42 +34,44 @@
   <section>
     <h1>Edit your <em>PDF.</em></h1>
     <p>Change text in PDFs, scans and photos, sign a form or convert a file. Your files stay on this device.</p>
-    <div class="open"><button id="open" class="primary">Open file</button> <span>or drop it here</span></div>
-    <div class="links">
-      <button id="convert" class="link">Convert files</button>
-      <button id="sample" class="link">Try a sample PDF</button>
-    </div>
+    <div class="open"><button id="open" class="primary">Open file</button><button id="convert" class="second">Convert files</button></div>
+    <div class="links"><span class="drophint">or drop it here</span><button id="sample" class="link">Try a sample PDF</button></div>
   </section>
   <button class="specimen" id="example" aria-label="Try the sample letter">
     <span class="sheet" lang="en" dir="ltr">
-      <span class="folio">Folio Press <small>EDITORIAL OFFICE</small></span>
+      <span class="folio">Folio Press <b>F</b></span>
       <span class="letter">A letter to the editor</span>
       <span class="greeting">Dear <span class="word">Morgan</span>,</span>
       <span class="paragraph">Thank you for sending the revised manuscript.<br>We are ready to print the first edition in March.</span>
-      <span class="measure">Times-Roman <b>15 pt</b></span>
+      <span class="paragraph">Best wishes,<br>Alex Reed</span>
+    </span>
+    <span class="card">
+      <span class="field"><small>Text</small><span class="typed" dir="ltr">Taylor</span></span>
+      <span class="field"><small>Typeface</small><span dir="ltr">Times-Roman</span></span>
+      <span class="go">Apply edit</span>
     </span>
   </button>
 </main>
 <main id="editor" hidden>
   <nav aria-label="Editing tools">
     <div class="tools">
-      <button data-tool="edit" aria-pressed="true">Edit text</button>
-      <button data-tool="add" aria-pressed="false">+ Add text</button>
-      <button data-tool="check" aria-pressed="false">✓ Check</button>
-      <button data-tool="image" aria-pressed="false">Logos</button>
-      <button id="sign">Sign</button>
-      <button id="search">Find</button>
-      <button id="organize">Pages</button>
-      <button id="compress">Compress</button>
-      <button id="convertThis">Convert</button>
+      <button data-tool="edit" aria-pressed="true"><svg class="icon" aria-hidden="true"><use href="#i-edit"/></svg><span>Edit text</span></button>
+      <button data-tool="add" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#i-add"/></svg><span>Add text</span></button>
+      <button data-tool="check" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg><span>Check</span></button>
+      <button data-tool="image" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#i-image"/></svg><span>Logos</span></button>
+      <button id="sign"><svg class="icon" aria-hidden="true"><use href="#i-sign"/></svg><span>Sign</span></button>
+      <button id="search"><svg class="icon" aria-hidden="true"><use href="#i-find"/></svg><span>Find</span></button>
+      <button id="organize"><svg class="icon" aria-hidden="true"><use href="#i-pages"/></svg><span>Pages</span></button>
+      <button id="compress"><svg class="icon" aria-hidden="true"><use href="#i-compress"/></svg><span>Compress</span></button>
+      <button id="convertThis"><svg class="icon" aria-hidden="true"><use href="#i-convert"/></svg><span>Convert</span></button>
     </div>
-    <div class="history"><button id="undo" title="Undo (⌘Z)" aria-label="Undo">↶</button><button id="redo" title="Redo (⇧⌘Z)" aria-label="Redo">↷</button></div>
+    <div class="history"><button id="undo" title="Undo (⌘Z)" aria-label="Undo"><svg class="icon" aria-hidden="true"><use href="#i-undo"/></svg></button><button id="redo" title="Redo (⇧⌘Z)" aria-label="Redo"><svg class="icon" aria-hidden="true"><use href="#i-redo"/></svg></button></div>
     <div class="pages">
-      <button id="prev" aria-label="Previous page"><span>‹</span></button>
+      <button id="prev" aria-label="Previous page"><svg class="icon flip" aria-hidden="true"><use href="#i-back"/></svg></button>
       <label><input id="page" type="number" min="1" value="1" aria-label="Page number"> / <span id="count"></span></label>
-      <button id="next" aria-label="Next page"><span>›</span></button>
+      <button id="next" aria-label="Next page"><svg class="icon flip" aria-hidden="true"><use href="#i-next"/></svg></button>
     </div>
-    <div class="zoom"><button id="minus" aria-label="Zoom out">−</button><button id="fit" title="Fit to width"></button><button id="plus" aria-label="Zoom in">+</button></div>
+    <div class="zoom"><button id="minus" aria-label="Zoom out"><svg class="icon" aria-hidden="true"><use href="#i-minus"/></svg></button><button id="fit" title="Fit to width"></button><button id="plus" aria-label="Zoom in"><svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg></button></div>
   </nav>
   <div id="desk" dir="ltr">
     <div id="paper"><img id="image" alt="PDF page preview" draggable="false"><div id="targets"></div><div id="layer" hidden></div></div>
@@ -77,7 +84,7 @@
       <input type="file" hidden id="logoFile" accept="image/*,.heic,.heif,.svg">
       <div id="library"></div>
       <div id="placement" hidden>
-        <div class="row"><h2 id="objectName">Placement</h2><button id="closeObject" aria-label="Deselect image">×</button></div>
+        <div class="row"><h2 id="objectName">Placement</h2><button id="closeObject" aria-label="Deselect image"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button></div>
         <p>Drag to move. Pull the corner to resize. Measurements are in PDF points.</p>
         <div class="fields">
           <label>Left<input type="number" id="left" step="0.1"></label>
@@ -99,7 +106,7 @@
       <div id="historyList"></div>
     </section>
     <form id="inspector" hidden>
-      <div class="row"><h2 id="title">Edit text</h2><button type="button" id="cancel" aria-label="Cancel edit">×</button></div>
+      <div class="row"><h2 id="title">Edit text</h2><button type="button" id="cancel" aria-label="Cancel edit"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button></div>
       <label id="textLabel">Text<textarea rows="3" id="value" dir="auto" maxlength="4000" spellcheck="false"></textarea></label>
       <div class="pairs" id="textActions"><button type="button" id="insertDate">Today’s date</button><button type="button" id="copyStyle">Copy style</button></div>
       <div id="fontInfo">
@@ -123,13 +130,13 @@
 <input id="convertFiles" type="file" multiple hidden>
 <input id="extraFiles" type="file" accept=".pdf,application/pdf,image/jpeg,image/png" multiple hidden>
 <dialog id="signature">
-  <div class="row"><h2>Draw your signature</h2><button data-close aria-label="Close">×</button></div>
+  <div class="row"><h2>Draw your signature</h2><button data-close aria-label="Close"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button></div>
   <p>Use your finger or mouse. You can move it after placing it.</p>
   <canvas id="pad" width="1200" height="440"></canvas>
   <div class="row"><button id="clearPad">Clear</button><button class="primary" id="placeSign">Place signature</button></div>
 </dialog>
 <dialog id="finder">
-  <div class="row"><h2>Find & replace</h2><button data-close aria-label="Close">×</button></div>
+  <div class="row"><h2>Find & replace</h2><button data-close aria-label="Close"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button></div>
   <form id="searchForm">
     <label>Find text<input id="query" dir="auto" placeholder="Name or phrase" required></label>
     <label>Replace with<input id="replacement" dir="auto" placeholder="Leave empty to remove"></label>
@@ -140,20 +147,20 @@
   <button id="replaceAll" hidden class="primary">Replace selected</button>
 </dialog>
 <dialog id="pagesDialog">
-  <div class="row"><h2>Organize pages</h2><button data-close aria-label="Close">×</button></div>
+  <div class="row"><h2>Organize pages</h2><button data-close aria-label="Close"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button></div>
   <p>Reorder or rotate pages. Select the pages you want to extract.</p>
   <div class="row"><button id="append">+ Add files</button><button id="blank">+ Blank page</button></div>
   <div id="cards"></div>
   <div class="row"><button id="extract">Save selected</button><button id="applyPages" class="primary">Apply pages</button></div>
 </dialog>
 <dialog id="sizeDialog">
-  <div class="row"><h2>Compress PDF</h2><button data-close aria-label="Close">×</button></div>
+  <div class="row"><h2>Compress PDF</h2><button data-close aria-label="Close"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button></div>
   <p>Reduce large photos and scans. Text stays searchable. Results depend on the images in your file.</p>
   <label>Image quality<select id="quality"><option value="0.8">High</option><option value="0.58">Smaller file</option></select></label>
   <p id="sizes"></p><div class="row"><button id="measure">Check size</button><button class="primary" id="downloadSmall" disabled>Save smaller copy</button></div>
 </dialog>
 <dialog id="convertDialog" aria-labelledby="convertTitle">
-  <div class="row"><h2 id="convertTitle">Convert</h2><button data-close aria-label="Close">×</button></div>
+  <div class="row"><h2 id="convertTitle">Convert</h2><button data-close aria-label="Close"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button></div>
   <p id="convertNames" dir="auto"></p>
   <label>Convert to<select id="convertTo"></select></label>
   <label id="joinRow"><input type="checkbox" id="joinFiles" checked> Join into one PDF</label>
@@ -161,7 +168,7 @@
   <div class="row"><button id="startConvert" class="primary">Convert</button><button id="saveConverted" class="primary" hidden>Save file</button></div>
 </dialog>
 <dialog id="passwordDialog" aria-labelledby="passwordTitle">
-  <div class="row"><h2 id="passwordTitle">Locked PDF</h2><button data-close aria-label="Close">×</button></div>
+  <div class="row"><h2 id="passwordTitle">Locked PDF</h2><button data-close aria-label="Close"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button></div>
   <p id="lockedName" dir="auto"></p>
   <form id="passwordForm">
     <label><span id="lockedMessage"></span><input id="password" type="password" autocomplete="off" required></label>
@@ -169,7 +176,7 @@
   </form>
 </dialog>
 <dialog id="privacyDialog" aria-labelledby="privacyTitle">
-  <div class="row"><h2 id="privacyTitle">Your files stay on this device</h2><button data-close aria-label="Close">×</button></div>
+  <div class="row"><h2 id="privacyTitle">Your files stay on this device</h2><button data-close aria-label="Close"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button></div>
   <p>Files are opened, read and saved inside your browser. There is no upload, account or tracking, and the page is blocked from contacting any other site.</p>
   <p>GitHub hosts Typefix, so it can see that the page was visited. It never receives your files.</p>
   <h3>Test it yourself</h3>

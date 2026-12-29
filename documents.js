@@ -1,6 +1,6 @@
 import { t } from "./i18n.js";
 import {lineIndex,thumbnail,compress,request,finish} from "./engine.js";
-import {pictureCanvas,toPDF,Locked} from "./convert.js";
+import {toPDF,Locked} from "./convert.js";
 import {anonymous} from "./privacy.js";
 const {PDFDocument,degrees}=window.PDFLib;
 const $=id=>document.getElementById(id);

@@ -337,7 +337,10 @@ function selectLine(line, edit) {
     $("value").focus({preventScroll:true});
     $("value").select();
   }
-  if (innerWidth <= 760) $("panel").scrollIntoView({block:"start"});
+  if (innerWidth <= 760) {
+    document.querySelector(".target.active")?.scrollIntoView({block:"center"});
+    $("panel").scrollIntoView({block:"start"});
+  }
 }
 
 function showSource(line) {
