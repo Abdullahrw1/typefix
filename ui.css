@@ -110,6 +110,19 @@ nav .icon{width:21px;height:21px}
 .handle{position:absolute;right:-15px;bottom:-15px;display:grid;place-items:center;width:30px;height:30px;cursor:nwse-resize}
 .handle:after{content:"";width:14px;height:14px;border:2.5px solid #fff;border-radius:50%;background:var(--mark);box-shadow:0 1px 4px #00151859}
 
+/* A line opened for typing on the page */
+#inline{position:absolute;z-index:2;padding:2px 2px 0;background:#fff;border-radius:10px;box-shadow:0 0 0 2px var(--mark),0 12px 32px -6px #00151866}
+#inline #value{width:100%;min-height:0;margin:0;padding:9px 11px 5px;border:0;outline:0;background:none;line-height:1.4;resize:none;overflow:auto}
+#inline #warning{margin:0;padding:2px 11px 4px;font-size:14px;line-height:1.4}
+#inline #warning:empty{display:none}
+#inline #fitText{min-height:44px;margin:0;padding:0 11px}
+#inline .row{gap:4px;margin:0;padding:4px}
+#inline .row button{min-width:44px;min-height:44px;padding:0 10px}
+#inlineCancel{display:grid;place-items:center;color:var(--muted)}
+#inline #inlineApply{margin-inline-start:auto;padding:0 20px}
+.typing #textLabel{display:none}
+.typing #desk{padding-bottom:50dvh}
+
 /* Side panel */
 aside{padding:28px 24px;overflow:auto;background:var(--bg);border-inline-start:1px solid var(--line)}
 aside p{margin:8px 0 20px;font-size:15px}
@@ -247,6 +260,7 @@ dialog .row .primary:only-child,#convertDialog .row:last-child button{flex:1}
   #editor:has(#layer.cropMode) #desk{height:64dvh}
   #paper .target{min-height:6px}
   aside{overflow:visible;padding:22px 24px max(32px,env(safe-area-inset-bottom));border:0;border-top:1px solid var(--line);scroll-margin-top:32dvh}
+  .typing aside{min-height:62dvh}
   #inspector textarea{height:76px}
   #inspector .row:last-child{position:sticky;bottom:0;margin:12px -24px 0;padding:12px 24px max(12px,env(safe-area-inset-bottom));background:var(--bg);border-top:1px solid var(--line)}
   #apply{flex:0 1 200px;min-height:50px}

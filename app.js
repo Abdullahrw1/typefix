@@ -199,7 +199,106 @@ function layout() {
   $("paper").style.width = info.w * scale + "px";
   $("paper").style.height = info.h * scale + "px";
   $("fit").textContent = zoom ? Math.round(100*scale) + "%" : t("Fit");
+  placeInline();
 }
+
+// On a phone the line opens for typing where it sits on the page. A box lower down
+// ends up beside Safari's address button and arrows, above the keyboard.
+const inlineParts = ["value","warning","fitText"].map(id => {
+  const mark = document.createComment(id);
+  $(id).before(mark);
+  return {part:$(id), mark};
+});
+const pen = document.createElement("canvas").getContext("2d");
+
+function openInline(ratio) {
+  const box = $("inline");
+  box.prepend(...inlineParts.map(p => p.part));
+  box.dir = document.documentElement.dir;
+  box.hidden = false;
+  document.body.classList.add("typing");
+  $("value").setAttribute("aria-label",t("Text"));
+  const name = selected?.name || "";
+  $("value").style.fontFamily = /times|serif|roman|georgia|garamond|cambria/i.test(name) && !/sans/i.test(name) ? "Times New Roman, serif" : /courier|mono/i.test(name) ? "Courier New, monospace" : "";
+  $("value").style.fontWeight = /bold/i.test(name) ? 700 : 400;
+  placeInline();
+  const rect = box.getBoundingClientRect(), desk = $("desk").getBoundingClientRect();
+  $("desk").scrollTop += rect.top-desk.top-Math.min(72,desk.height*.2);
+  if (innerWidth <= 760) $("desk").scrollIntoView({block:"start"});
+  $("value").focus({preventScroll:true});
+  const at = caretAt(draft.text,ratio);
+  $("value").setSelectionRange(at,at);
+}
+
+function closeInline() {
+  if ($("inline").hidden) return;
+  $("inline").hidden = true;
+  document.body.classList.remove("typing");
+  for (const {part,mark} of inlineParts) mark.after(part);
+  $("value").removeAttribute("style");
+  $("value").removeAttribute("aria-label");
+}
+
+function placeInline() {
+  if ($("inline").hidden || !draft) return;
+  const box = $("inline"), value = $("value"), scale = currentScale();
+  const spot = info.changes.find(c => c.id === draft.id) || selected || draft;
+  const paper = $("paper").getBoundingClientRect(), desk = $("desk").getBoundingClientRect();
+  const room = $("desk").clientWidth-16, low = desk.left+8-paper.left;
+  const size = Math.min(30,Math.max(16,(spot.size || draft.size)*scale));
+  value.style.fontSize = size+"px";
+  const style = getComputedStyle(value);
+  pen.font = style.fontWeight+" "+size+"px "+style.fontFamily;
+  const width = Math.min(room,Math.max(236,(spot.width || 0)*scale+26,pen.measureText(value.value).width+34));
+  const start = isRTL(value.value) ? (spot.x+(spot.width || 0))*scale+13-width : spot.x*scale-13;
+  box.style.width = width+"px";
+  box.style.left = Math.max(low,Math.min(low+room-width,start))+"px";
+  value.style.height = "0";
+  value.style.height = Math.min(150,value.scrollHeight)+"px";
+  box.style.top = Math.max(-8,(spot.y-(spot.size || draft.size)*.32)*scale-size*.7-10)+"px";
+}
+
+// Keeps the open line clear of the keyboard and of Safari's floating buttons.
+function clearKeyboard() {
+  const view = window.visualViewport;
+  if (!view || $("inline").hidden || document.activeElement !== $("value")) return;
+  const rect = $("inline").getBoundingClientRect();
+  const over = Math.min(rect.bottom-(view.offsetTop+view.height-100),rect.top-view.offsetTop-8);
+  if (over > 0) $("desk").scrollTop += over;
+}
+window.visualViewport?.addEventListener("resize",clearKeyboard);
+
+function isRTL(text) { return /^[^A-Za-z\u0590-\u08ff]*[\u0590-\u08ff]/.test(text); }
+
+// The cursor lands at the end of the word nearest the tap.
+function caretAt(text, ratio) {
+  if (ratio == null) return text.length;
+  const goal = pen.measureText(text).width*(isRTL(text) ? 1-ratio : ratio);
+  let best = 0, gap = Infinity;
+  for (const stop of [0,...[...text.matchAll(/\S+/g)].map(m => m.index+m[0].length)]) {
+    const off = Math.abs(pen.measureText(text.slice(0,stop)).width-goal);
+    if (off < gap) { gap = off; best = stop; }
+  }
+  return best;
+}
+
+async function applyInline() {
+  if (busy) return;
+  if (!previewReady) {
+    clearTimeout(timer);
+    if (!$("inspector").checkValidity()) return $("inlineMore").click();
+    setBusy(true);
+    const ok = await refresh();
+    setBusy(false);
+    if (!ok) return;
+  }
+  if (commit() && innerWidth <= 760) window.scrollTo(0,0);
+}
+$("inline").oninput = () => { preview(); placeInline(); clearKeyboard(); };
+$("inline").onclick = event => event.stopPropagation();
+$("inlineApply").onclick = applyInline;
+$("inlineCancel").onclick = () => discard();
+$("inlineMore").onclick = () => { $("value").blur(); $("panel").scrollIntoView({block:"start"}); };
 
 function target(item, change) {
   const pos = change || item;
@@ -217,7 +316,8 @@ function target(item, change) {
   btn.title = text;
   btn.onclick = event => {
     event.stopPropagation();
-    if (commit()) selectLine(item, edit);
+    const box = btn.getBoundingClientRect();
+    if (commit()) selectLine(item, edit, event.detail ? (event.clientX-box.left)/box.width : null);
   };
   $("targets").append(btn);
 }
@@ -282,7 +382,7 @@ function updatePanel() {
       }
       choose("edit");
       selectLine(info.lines.find(l => l.id === edit.id),edit);
-      document.querySelector(".target.active")?.scrollIntoView({block:"center"});
+      if ($("inline").hidden) document.querySelector(".target.active")?.scrollIntoView({block:"center"});
     };
     list.append(btn);
   }
@@ -313,8 +413,9 @@ function warn() {
   }
 }
 
-function selectLine(line, edit) {
+function selectLine(line, edit, ratio) {
   tell("");
+  closeInline();
   selected = line;
   draft = edit ? {...edit} : {id:line.id,page,text:line.text,size:line.size,face:"auto",
     color:line.color,track:0,dx:0,dy:0};
@@ -333,6 +434,7 @@ function selectLine(line, edit) {
   drawTargets();
   updatePanel();
   warn();
+  if (!draft.check && (innerWidth <= 760 || matchMedia("(pointer:coarse)").matches)) return openInline(ratio);
   if (!draft.check) {
     $("value").focus({preventScroll:true});
     $("value").select();
@@ -356,6 +458,7 @@ function showSource(line) {
 function resetPanel() {
   clearTimeout(timer);
   generation++;
+  closeInline();
   draft = selected = null;
   previewReady = false;
 }
@@ -373,7 +476,10 @@ async function refresh(index = page, changes = pending()) {
     return true;
   } catch (error) {
     if (revision !== generation) return false;
-    if (draft) $("match").textContent = t(error.message);
+    if (draft) {
+      $("match").textContent = t(error.message);
+      if (!$("inline").hidden) $("warning").textContent = t(error.message);
+    }
     else tell(error.message);
     $("page").value = page+1;
     return false;
@@ -556,7 +662,8 @@ window.addEventListener("keydown", event => {
   if (draft && event.key === "Escape") discard();
   if (draft && event.key === "Enter" && event.target === $("value")) {
     event.preventDefault();
-    commit();
+    if ($("inline").hidden) commit();
+    else applyInline();
   }
   if (!event.metaKey && !event.ctrlKey) return;
   if (event.key.toLowerCase() === "s") { event.preventDefault(); save(); }

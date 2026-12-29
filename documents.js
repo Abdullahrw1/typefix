@@ -67,7 +67,7 @@ export function setupDocuments({state,run,tell,commit,applyChanges,exportPDF,dow
             $("finder").close();
             if(await navigate(i)){
               choose("edit");selectLine(row,current.find(e=>e.id===edit.id));
-              document.querySelector(".target.active")?.scrollIntoView({block:"center"});
+              if ($("inline").hidden) document.querySelector(".target.active")?.scrollIntoView({block:"center"});
             }
           });
           const after=document.createElement("small");

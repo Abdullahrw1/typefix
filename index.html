@@ -74,7 +74,9 @@
     <div class="zoom"><button id="minus" aria-label="Zoom out"><svg class="icon" aria-hidden="true"><use href="#i-minus"/></svg></button><button id="fit" title="Fit to width"></button><button id="plus" aria-label="Zoom in"><svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg></button></div>
   </nav>
   <div id="desk" dir="ltr">
-    <div id="paper"><img id="image" alt="PDF page preview" draggable="false"><div id="targets"></div><div id="layer" hidden></div></div>
+    <div id="paper"><img id="image" alt="PDF page preview" draggable="false"><div id="targets"></div><div id="layer" hidden></div>
+      <div id="inline" hidden><div class="row"><button type="button" id="inlineCancel" aria-label="Cancel edit"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button><button type="button" id="inlineMore" aria-label="Typeface">Aa</button><button type="button" id="inlineApply" class="primary">Apply edit</button></div></div>
+    </div>
   </div>
   <aside id="panel">
     <section id="logos" hidden>
@@ -107,7 +109,7 @@
     </section>
     <form id="inspector" hidden>
       <div class="row"><h2 id="title">Edit text</h2><button type="button" id="cancel" aria-label="Cancel edit"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button></div>
-      <label id="textLabel">Text<textarea rows="3" id="value" dir="auto" maxlength="4000" spellcheck="false"></textarea></label>
+      <label id="textLabel">Text<textarea rows="3" id="value" dir="auto" enterkeyhint="done" maxlength="4000" spellcheck="false"></textarea></label>
       <div class="pairs" id="textActions"><button type="button" id="insertDate">Today’s date</button><button type="button" id="copyStyle">Copy style</button></div>
       <div id="fontInfo">
         <label>Typeface<select id="face"></select></label>
