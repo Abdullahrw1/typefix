@@ -27,6 +27,7 @@ jobs:
         run: |
           mkdir publish
           unzip -q browser-runtime.zip -d publish
+          unzip -q scan-runtime.zip -d publish
           cp index.html ui.css app.js documents.js engine.js i18n.js pictures.js publish/
           test -s publish/pdf.worker.min.mjs
           test -s publish/sample.pdf
