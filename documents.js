@@ -1,10 +1,12 @@
 import { t } from "./i18n.js";
-import {lineIndex,thumbnail,compress,request} from "./engine.js";
+import {lineIndex,thumbnail,compress,request,finish} from "./engine.js";
+import {pictureCanvas,toPDF,Locked} from "./convert.js";
+import {anonymous} from "./privacy.js";
 const {PDFDocument,degrees}=window.PDFLib;
 const $=id=>document.getElementById(id);
 const bytes=b=>b.size>=1048576?(b.size/1048576).toFixed(2)+" MB":Math.ceil(b.size/1024)+" KB";
 async function output(doc) {
-  return new Blob([await doc.save({updateFieldAppearances:false})],{type:"application/pdf"});
+  return finish(doc,{anonymous:anonymous()});
 }
 export async function sampleLetter(){
   const doc=await PDFDocument.load(await (await fetch("./sample.pdf")).arrayBuffer());
@@ -21,20 +23,16 @@ export async function photoPDF(files){
   if(!files.length)throw Error(t("Choose a photo."));
   const doc=await PDFDocument.create();
   for(const file of files){
-    const url=URL.createObjectURL(file), canvas=document.createElement("canvas");
-    try{
-      const img=new Image();img.src=url;await img.decode();
-      const scale=Math.min(1,2400/Math.max(img.naturalWidth,img.naturalHeight));
-      canvas.width=Math.max(1,Math.round(img.naturalWidth*scale));
-      canvas.height=Math.max(1,Math.round(img.naturalHeight*scale));
-      const ctx=canvas.getContext("2d");
-      ctx.fillStyle="white";ctx.fillRect(0,0,canvas.width,canvas.height);
-      ctx.drawImage(img,0,0,canvas.width,canvas.height);
-      const pic=await doc.embedJpg(canvas.toDataURL("image/jpeg",.94));
-      const [width,height]=canvas.width>canvas.height?[842,595]:[595,842];
-      const box=pic.scaleToFit(width-36,height-36);
-      doc.addPage([width,height]).drawImage(pic,{...box,x:(width-box.width)/2,y:(height-box.height)/2});
-    }finally{URL.revokeObjectURL(url);canvas.width=canvas.height=0;}
+    const photo=await pictureCanvas(file,2400), canvas=document.createElement("canvas");
+    canvas.width=photo.width;canvas.height=photo.height;
+    const ctx=canvas.getContext("2d");
+    ctx.fillStyle="white";ctx.fillRect(0,0,canvas.width,canvas.height);
+    ctx.drawImage(photo,0,0);
+    const pic=await doc.embedJpg(canvas.toDataURL("image/jpeg",.94));
+    const [width,height]=canvas.width>canvas.height?[842,595]:[595,842];
+    const box=pic.scaleToFit(width-36,height-36);
+    doc.addPage([width,height]).drawImage(pic,{...box,x:(width-box.width)/2,y:(height-box.height)/2});
+    canvas.width=canvas.height=photo.width=photo.height=0;
   }
   return output(doc);
 }
@@ -46,13 +44,13 @@ function button(label,action,title){
   return el;
 }
 
-export function setupDocuments({state,run,tell,commit,applyChanges,exportPDF,download,openFile,navigate,choose,selectLine}){
+export function setupDocuments({state,run,tell,commit,applyChanges,exportPDF,download,openFile,navigate,choose,selectLine,askPassword}){
   $("photos").onclick=()=>$("photoFiles").click();
   $("photoFiles").onchange=async()=>{
     const files=Array.from($("photoFiles").files);
     $("photoFiles").value="";
     try{if(files.length)await openFile(await photoPDF(files),"Photos.pdf");}
-    catch{tell(t("Choose readable JPEG or PNG images."));}
+    catch(error){tell(error.message);}
   };
   let matches=[];
   function clearMatches(){
@@ -67,7 +65,7 @@ export function setupDocuments({state,run,tell,commit,applyChanges,exportPDF,dow
   $("searchForm").oninput=clearMatches;
   $("searchForm").onsubmit=event=>{
     event.preventDefault();
-    const literal=$("query").value.replace(/[.*+?^$()|[\]\\]/g,"\\$&");
+    const literal=$("query").value.replace(/[.*+?^${}()|[\]\\]/g,"\\$&");
     if(!literal)return;
     const pattern=new RegExp(literal,$("case").checked?"g":"gi");
     const replacement=$("replacement").value;
@@ -76,7 +74,7 @@ export function setupDocuments({state,run,tell,commit,applyChanges,exportPDF,dow
       $("summary").textContent=t("Reading pages…");
       const {file,edits,info}=state();
       for(let i=0;i<info.count;i++){
-        const {rows}=await lineIndex(file,i);
+        const {rows}=await lineIndex(file,i,{read:info.count<=20,progress:p=>$("summary").textContent=t("Reading pages… ")+Math.round((i+Math.min(1,p))/info.count*100)+"%"});
         const current=edits.filter(e=>e.page===i && !e.kind && !e.check);
         const all=rows.map(row=>({row,edit:current.find(e=>e.id===row.id)||{
           id:row.id,page:i,text:row.text,size:row.size,face:"auto",color:row.color,track:0,dx:0,dy:0
@@ -102,7 +100,7 @@ export function setupDocuments({state,run,tell,commit,applyChanges,exportPDF,dow
           matches.push({box,edit:{...edit,text}});
         }
       }
-      $("summary").textContent=matches.length?t(matches.length+" matching lines. Tap a line to inspect it, or check replacements below.", "عدد السطور المطابقة "+matches.length+". اضغط على سطر لمراجعته أو حدّد ما تريد استبداله."):t("No matches in editable lines.");
+      $("summary").textContent=matches.length?t(matches.length+" matching lines. Tap a line to inspect it, or check replacements below.", "عدد السطور المطابقة "+matches.length+". اضغط على سطر لمراجعته أو حدّد ما تريد استبداله."):t("No matches in editable lines.")+(info.count>20 ? " "+t("Scanned pages in long files are searched after you read them.") : "");
       $("replaceAll").hidden=!matches.length;
     });
   };
@@ -194,8 +192,16 @@ export function setupDocuments({state,run,tell,commit,applyChanges,exportPDF,dow
       const oldLength=pages.length,oldDocs=documents.length;
       try{
         for(const item of files) {
-          const photo=item.type.startsWith("image/");
-          await source(photo?await photoPDF([item]):item,item.name);
+          let blob,password;
+          while(!blob){
+            try{blob=await toPDF(item,password);}
+            catch(error){
+              if(!(error instanceof Locked))throw error;
+              password=await askPassword(item.name,error.message);
+              if(password===null)throw error;
+            }
+          }
+          await source(blob,item.name);
         }
         drawCards();
       }catch{

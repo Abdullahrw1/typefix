@@ -2,10 +2,15 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<!-- The browser enforces this: the page may only contact its own address. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' blob: 'wasm-unsafe-eval'; worker-src 'self' blob:; connect-src 'self' blob: data:; img-src 'self' blob: data:; style-src 'self' 'unsafe-inline'; font-src 'self' blob: data:; frame-src 'self' blob:; form-action 'none'; base-uri 'none'">
+<meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="icon" href="data:,"><title>Typefix · PDF editor</title>
 <link rel="stylesheet" href="./ui.css">
 <script src="./writer.js" defer></script>
+<script src="./fontkit.js" defer></script>
+<script src="./pako.js" defer></script>
 <script type="module" src="./app.js"></script>
 </head>
 <body>
@@ -13,9 +18,9 @@
   <div class="brand"><i>T</i>Typefix</div>
   <span id="filename" dir="auto"></span>
   <button id="language" type="button" lang="ar" dir="rtl">العربية</button>
-  <div class="right" id="privacy"><span class="dot"></span> On this device</div>
+  <button class="right" id="privacy" type="button"><span class="dot"></span> <span class="where">On this device</span></button>
   <div class="right" id="actions" hidden>
-    <button id="openAnother">Open PDF</button>
+    <button id="openAnother">Open file</button>
     <button class="primary" id="save">Save copy</button>
   </div>
 </header>
@@ -23,10 +28,13 @@
 <main id="home">
   <section>
     <h1>Edit your <em>PDF.</em></h1>
-    <p>Change text, place a logo, sign a form or combine pages. Your files stay on this device.</p>
-    <div class="open"><button id="open" class="primary">Open PDF</button> <span>or drop it here</span></div>
-    <button id="photos" class="link">Photos to PDF</button>
-    <button id="sample" class="link">Try a sample PDF</button>
+    <p>Change text in PDFs, scans and photos, sign a form or convert a file. Your files stay on this device.</p>
+    <div class="open"><button id="open" class="primary">Open file</button> <span>or drop it here</span></div>
+    <div class="links">
+      <button id="convert" class="link">Convert files</button>
+      <button id="photos" class="link">Photos to PDF</button>
+      <button id="sample" class="link">Try a sample PDF</button>
+    </div>
   </section>
   <button class="specimen" id="example" aria-label="Try the sample letter">
     <span class="sheet" lang="en" dir="ltr">
@@ -49,6 +57,7 @@
       <button id="search">Find</button>
       <button id="organize">Pages</button>
       <button id="compress">Compress</button>
+      <button id="convertThis">Convert</button>
     </div>
     <div class="history"><button id="undo" title="Undo (⌘Z)" aria-label="Undo">↶</button><button id="redo" title="Redo (⇧⌘Z)" aria-label="Redo">↷</button></div>
     <div class="pages">
@@ -66,7 +75,7 @@
       <h2>Logos & images</h2>
       <p id="logoHelp">Tap an image to move or copy it. Drag a box to copy a logo printed on the page.</p>
       <div class="pairs"><button id="uploadLogo" class="primary">Add image</button><button id="crop">Copy area</button></div>
-      <input type="file" hidden id="logoFile" accept="image/png,image/jpeg,image/webp">
+      <input type="file" hidden id="logoFile" accept="image/*,.heic,.heif,.svg">
       <div id="library"></div>
       <div id="placement" hidden>
         <div class="row"><h2 id="objectName">Placement</h2><button id="closeObject" aria-label="Deselect image">×</button></div>
@@ -86,6 +95,7 @@
       <h2 id="hint"></h2>
       <p id="instructions"></p>
       <label id="outlines"><input type="checkbox" id="show"> Show editable text</label>
+      <button id="readPage" hidden>Read text in pictures</button>
       <button id="compare">View original</button>
       <div id="historyList"></div>
     </section>
@@ -111,7 +121,8 @@
     </form>
   </aside>
 </main>
-<input id="photoFiles" type="file" accept="image/jpeg,image/png" multiple hidden>
+<input id="photoFiles" type="file" accept="image/*,.heic,.heif" multiple hidden>
+<input id="convertFiles" type="file" multiple hidden>
 <input id="extraFiles" type="file" accept=".pdf,application/pdf,image/jpeg,image/png" multiple hidden>
 <dialog id="signature">
   <div class="row"><h2>Draw your signature</h2><button data-close aria-label="Close">×</button></div>
@@ -133,7 +144,7 @@
 <dialog id="pagesDialog">
   <div class="row"><h2>Organize pages</h2><button data-close aria-label="Close">×</button></div>
   <p>Reorder or rotate pages. Select the pages you want to extract.</p>
-  <div class="row"><button id="append">+ PDF or photos</button><button id="blank">+ Blank page</button></div>
+  <div class="row"><button id="append">+ Add files</button><button id="blank">+ Blank page</button></div>
   <div id="cards"></div>
   <div class="row"><button id="extract">Save selected</button><button id="applyPages" class="primary">Apply pages</button></div>
 </dialog>
@@ -143,8 +154,34 @@
   <label>Image quality<select id="quality"><option value="0.8">High</option><option value="0.58">Smaller file</option></select></label>
   <p id="sizes"></p><div class="row"><button id="measure">Check size</button><button class="primary" id="downloadSmall" disabled>Save smaller copy</button></div>
 </dialog>
+<dialog id="convertDialog" aria-labelledby="convertTitle">
+  <div class="row"><h2 id="convertTitle">Convert</h2><button data-close aria-label="Close">×</button></div>
+  <p id="convertNames" dir="auto"></p>
+  <label>Convert to<select id="convertTo"></select></label>
+  <label id="joinRow"><input type="checkbox" id="joinFiles" checked> Join into one PDF</label>
+  <p id="convertStatus" role="status" dir="auto"></p>
+  <div class="row"><button id="startConvert" class="primary">Convert</button><button id="saveConverted" class="primary" hidden>Save file</button></div>
+</dialog>
+<dialog id="passwordDialog" aria-labelledby="passwordTitle">
+  <div class="row"><h2 id="passwordTitle">Locked PDF</h2><button data-close aria-label="Close">×</button></div>
+  <p id="lockedName" dir="auto"></p>
+  <form id="passwordForm">
+    <label><span id="lockedMessage"></span><input id="password" type="password" autocomplete="off" required></label>
+    <div class="row"><button class="primary">Open</button></div>
+  </form>
+</dialog>
+<dialog id="privacyDialog" aria-labelledby="privacyTitle">
+  <div class="row"><h2 id="privacyTitle">Your files stay on this device</h2><button data-close aria-label="Close">×</button></div>
+  <p>Files are opened, read and saved inside your browser. There is no upload, account or tracking, and the page is blocked from contacting any other site.</p>
+  <p>GitHub hosts Typefix, so it can see that the page was visited. It never receives your files.</p>
+  <h3>Test it yourself</h3>
+  <p>Get Typefix ready for offline use, turn on airplane mode, then edit and save a file.</p>
+  <div class="row"><button id="goOffline">Get ready for offline</button></div>
+  <p id="offlineStatus" role="status"></p>
+  <label><input type="checkbox" id="anonymous"> Remove author and device details from saved copies</label>
+</dialog>
 <div id="message" role="status" hidden></div>
-<div id="drop" hidden>Drop a PDF to open</div>
+<div id="drop" hidden>Drop a file to open</div>
 </body>
 </html>
 

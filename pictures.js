@@ -1,4 +1,5 @@
 import { t } from "./i18n.js";
+import { pictureCanvas } from "./convert.js";
 import { cropImage,lineIndex,isolatedLogo } from "./engine.js";
 const $=id=>document.getElementById(id);
 const id=()=>"image-"+crypto.randomUUID();
@@ -25,18 +26,9 @@ function duplicate(item,page) {
 }
 
 async function loadImage(file){
-  const url=URL.createObjectURL(file);
-  const canvas=document.createElement("canvas");
-  try{
-    const img=new Image();
-    img.src=url;
-    await img.decode();
-    const scale=Math.min(1,2400/Math.max(img.naturalWidth,img.naturalHeight));
-    canvas.width=Math.max(1,Math.round(img.naturalWidth*scale));
-    canvas.height=Math.max(1,Math.round(img.naturalHeight*scale));
-    canvas.getContext("2d").drawImage(img,0,0,canvas.width,canvas.height);
-    return canvas.toDataURL("image/png");
-  }finally{URL.revokeObjectURL(url);canvas.width=canvas.height=0;}
+  const canvas=await pictureCanvas(file,2400);
+  try{return canvas.toDataURL("image/png");}
+  finally{canvas.width=canvas.height=0;}
 }
 
 export function setupPictures({state,run,applyChanges,choose,tell,commit}){
@@ -155,7 +147,6 @@ export function setupPictures({state,run,applyChanges,choose,tell,commit}){
   }
   async function upload(file){
     if(!file)return;
-    if(!["image/png","image/jpeg","image/webp"].includes(file.type))return tell(t("Choose a PNG, JPEG or WebP logo."));
     try{await place(await loadImage(file));}catch{tell(t("Could not read that picture."));}
   }
   $("uploadLogo").onclick=()=>$("logoFile").click();

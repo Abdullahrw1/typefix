@@ -1,17 +1,25 @@
 # Typefix
 
-[Open Typefix](https://typefix-pocket-73k2.vibrantdrape35.chatgpt.site/) · [الواجهة العربية](https://typefix-pocket-73k2.vibrantdrape35.chatgpt.site/?lang=ar)
+[Open Typefix](https://abdullahrw1.github.io/typefix/) · [الواجهة العربية](https://abdullahrw1.github.io/typefix/?lang=ar)
 
-Typefix is a free browser-based PDF editor. Change existing text, reuse logos, fill in forms, draw a signature, combine pages or compress image-heavy PDFs. The interface is available in English and Arabic.
+Typefix is a free PDF editor that runs in your browser. Change text in PDFs, scans and photos, convert files, sign a form, reuse logos, combine pages or compress a large PDF. The interface is in English and Arabic.
 
-PDFs are processed in your browser. Logos you save stay in that browser. Typefix works best on PDFs with selectable text. The Arabic option translates the interface. Editing Arabic inside a PDF depends on the embedded font and text encoding.
+## Privacy
+
+Your files are opened, read, edited and converted on your device. Typefix has no upload, no account and no tracking, and the page's own security rules block it from contacting other servers. Replaced text is taken out of the saved PDF, along with author and device details. After one visit you can turn on airplane mode and keep working.
+
+## What it opens
+
+- PDF, including scans, photographed pages and password-protected files you have the password for
+- JPG, PNG, WebP, HEIC, GIF, BMP and SVG
+- Word (.docx), Excel (.xlsx), PowerPoint (.pptx), CSV, text, Markdown and HTML
+
+It converts these to PDF, searchable PDF, Word, Excel, JPG, PNG, WebP, text or CSV. Words the scan reader is unsure about are marked in orange. Handwriting is not read reliably.
 
 ## Run locally
 
-Extract `browser-runtime.zip` into this folder, then serve the folder over HTTP. For example, run `python3 -m http.server 8000 --bind 127.0.0.1` and open `http://127.0.0.1:8000/`.
-
-The archive contains the browser builds of PDF.js and pdf-lib, their runtime assets and license notices, and the synthetic sample document. The editor's HTML, CSS and JavaScript are available above.
+Extract `browser-runtime.zip` and `scan-runtime.zip` into the same folder and serve it over HTTP, for example `python3 -m http.server 8000 --bind 127.0.0.1`.
 
 ## بالعربية
 
-حرّر النص، وأضف شعارًا أو توقيعًا، واجمع الصفحات ورتّبها. اختر «العربية» من أعلى الصفحة. تبقى ملفاتك على جهازك، وتبقى الشعارات المحفوظة في المتصفح الذي استخدمته.
+عدّل النص في ملفات PDF والمستندات الممسوحة والصور، وحوّل الملفات، ووقّع النماذج، واجمع الصفحات. تبقى ملفاتك على جهازك، ويعمل Typefix دون إنترنت بعد أول زيارة.

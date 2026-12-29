@@ -225,3 +225,20 @@ header #privacy,header #actions{margin-inline-start:0;margin-inline-end:0}
   header:has(#actions:not([hidden])) .brand{font-size:17px;gap:4px}
   header:has(#actions:not([hidden])) #actions button{padding-inline:6px}
 }
+
+.links{display:flex;flex-wrap:wrap;gap:4px 22px;margin-top:12px}
+#home .links .link,#home .links #photos,#home .links #sample{width:auto;float:none;margin:0}
+button#privacy{font-weight:400;font-size:14px;margin:0}
+.target.doubt{border-bottom:2px solid #d97706;background:#ffb34733}
+#readPage{display:block;margin:16px 0 0;width:100%;min-height:42px;border:1px solid var(--blue);color:var(--blue);font-size:14px}
+dialog h3{font-size:16px;margin:18px 0 0}
+#privacyDialog label,#joinRow{display:flex;align-items:center;gap:4px;margin-top:14px;line-height:1.4}
+#convertNames,#lockedName{overflow-wrap:anywhere;max-height:5.6em;overflow:auto}
+#convertStatus,#offlineStatus{min-height:1.4em;overflow-wrap:anywhere}
+dialog #goOffline{border:1px solid var(--line)}
+@media(max-width:760px){
+  #privacy .where{display:inline}
+  .links{gap:2px 18px}
+}
+@media(max-width:760px){nav .tools{grid-template-columns:repeat(5,auto);justify-content:space-between}nav .tools button{font-size:13.5px;letter-spacing:-.01em}}
+@media(max-width:355px){nav .tools button{font-size:12px}}

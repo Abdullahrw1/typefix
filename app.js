@@ -1,6 +1,8 @@
 import { t, setupLanguage } from "./i18n.js";
 import { setupPictures } from "./pictures.js";
-import { setupDocuments, photoPDF, sampleLetter } from "./documents.js";
+import { setupDocuments, sampleLetter } from "./documents.js";
+import { setupConvert, toPDF, kindOf, ACCEPT } from "./convert.js";
+import { setupPrivacy, anonymous } from "./privacy.js";
 
 const $ = id => document.getElementById(id);
 const tools = [...document.querySelectorAll("[data-tool]")];
@@ -17,7 +19,7 @@ function tell(text, duration = 3800) {
   if (duration) notice = setTimeout(() => $("message").hidden = true, duration);
 }
 
-import {request} from "./engine.js";
+import {request, prepare, readScan, Locked} from "./engine.js";
 
 function pending() {
   if (!draft) return edits;
@@ -68,21 +70,69 @@ async function applyChanges(next, index=page, nextFile=file) {
   edits=next;
   display(result);
 }
-function download(blob,suffix) {
+function download(blob,suffix,name) {
   const a=document.createElement("a");
   a.href=URL.createObjectURL(blob);
-  a.download=$("filename").textContent.replace(/\.pdf$/i,"")+" - "+suffix+".pdf";
+  a.download=name || $("filename").textContent.replace(/\.[a-z0-9]{2,5}$/i,"")+" - "+suffix+".pdf";
   document.body.append(a);
   a.click(); a.remove();
   setTimeout(()=>URL.revokeObjectURL(a.href),60000);
 }
 const context = {
   state:()=>({...snapshot(),info,tool}), run, applyChanges, choose, tell, commit, navigate, download,
-  exportPDF:()=>request(file,{page,edits,export:true}),
-  openFile, selectLine,
+  exportPDF:()=>request(file,{page,edits,export:true,anonymous:anonymous()}),
+  openFile, selectLine, askPassword,
 };
 const pictures=setupPictures(context);
 setupDocuments(context);
+setupConvert(context);
+setupPrivacy(context);
+$("file").accept = $("convertFiles").accept = $("extraFiles").accept = ACCEPT;
+
+// Resolves with the password, or null when the person closes the window.
+function askPassword(name, message) {
+  return new Promise(done => {
+    const dialog=$("passwordDialog");
+    let value=null;
+    $("lockedName").textContent=name;
+    $("lockedMessage").textContent=t(message);
+    $("password").value="";
+    $("passwordForm").onsubmit=event=>{event.preventDefault();value=$("password").value;dialog.close();};
+    dialog.addEventListener("close",()=>{$("password").value="";dialog.inert=false;done(value);},{once:true});
+    dialog.showModal();
+    dialog.inert=false;
+    $("password").focus();
+  });
+}
+async function unlock(blob, name) {
+  let password;
+  for(;;) {
+    try { return await prepare(blob,password); }
+    catch(error) {
+      if(!(error instanceof Locked))throw error;
+      password=await askPassword(name,error.message);
+      if(password===null)return null;
+    }
+  }
+}
+// Reads the words in a scan or photo, so they can be edited like other text.
+async function readPictures(automatic) {
+  const show=p=>tell(t("Reading the text in this picture… ")+Math.round(Math.min(1,p)*100)+"%",0);
+  show(0);
+  let found=0;
+  try { found=await readScan(file,page,show); }
+  catch(error) {
+    console.warn(error);
+    tell("Could not read the text in this picture. Check your connection once, then it works offline.",7000);
+    return;
+  }
+  await refresh();
+  const read=info.lines.filter(l=>l.ocr), sure=read.reduce((n,l)=>n+l.confidence,0)/read.length;
+  if(found && sure<60) return tell("This looks like handwriting or artwork, which Typefix cannot read well. Check every word.",8000);
+  const unsure=info.lines.filter(l=>l.doubt?.length).length;
+  tell(!found ? automatic ? "" : "No more text was found on this page." :
+    t(found+(found === 1 ? " line" : " lines")+" found.","عدد السطور المقروءة: "+found+".")+(unsure ? " "+t(unsure+" marked in orange may have a misread word.","راجع السطور المعلّمة بالبرتقالي ("+unsure+")، فقد تحتوي على كلمة غير دقيقة.") : ""),6000);
+}
 
 
 function setBusy(on) {
@@ -95,11 +145,18 @@ function setBusy(on) {
 
 async function openFile(blob, name) {
   if (!blob || busy || (dirty() && !confirm(t("Discard unsaved edits and open another PDF?")))) return;
-  if (blob.size > 40*1024*1024) return tell(t("Choose a PDF under 40 MB."));
+  if (blob.size > 40*1024*1024) return tell(t("Choose a file under 40 MB."));
   setBusy(true);
   tell(t("Reading PDF…"), 0);
   try {
-    if(blob.type.startsWith("image/")) blob=await photoPDF([blob]);
+    // Work on a copy in memory, so moving or changing the original cannot break an edit.
+    blob=new File([await blob.arrayBuffer()],name,{type:blob.type});
+    let notes={};
+    if(kindOf(blob)==="pdf") {
+      const opened=await unlock(blob,name);
+      if(!opened)return tell("");
+      ({blob,notes}=opened);
+    } else blob=await toPDF(blob);
     const result = await request(blob, {page:0, scale:2});
     resetPanel();
     file = blob;
@@ -118,8 +175,12 @@ async function openFile(blob, name) {
     display(result);
     choose("edit");
     tell("");
+    if(result.needsReading)await readPictures(true);
+    else if(notes.locked)tell("Opened. The copy you save will have no password.",6000);
+    else if(notes.repaired)tell("This PDF was damaged. Typefix repaired it, so check the pages.",6000);
+    else if(notes.fields)tell("Filled form boxes are now text you can edit.",5000);
   } catch (error) {
-    tell(error.message);
+    tell(error.message,6000);
   } finally {
     setBusy(false);
   }
@@ -143,11 +204,13 @@ function layout() {
 function target(item, change) {
   const pos = change || item;
   const btn = document.createElement("button");
-  btn.className = "target" + (change ? " changed" : "") + (draft?.id === pos.id ? " active" : "");
+  btn.className = "target" + (change ? " changed" : "") + (draft?.id === pos.id ? " active" : "") + (!change && item.doubt?.length ? " doubt" : "");
   btn.style.left = pos.x/info.w*100 + "%";
   btn.style.top = (pos.y-pos.size*.88)/info.h*100 + "%";
   btn.style.width = Math.max(pos.width, 6)/info.w*100 + "%";
   btn.style.height = pos.size*1.12/info.h*100 + "%";
+  const angle = pos.angle ?? item?.angle;
+  if (angle) { btn.style.transformOrigin = "0 78.6%"; btn.style.transform = "rotate("+angle+"rad)"; }
   const edit = pending().find(e => e.page === page && e.id === pos.id);
   const text = edit ? edit.text || t("Removed text") : item.text;
   btn.setAttribute("aria-label",text);
@@ -190,6 +253,7 @@ function updatePanel() {
   $("inspector").hidden = !draft;
   $("help").hidden = !!draft || tool==="image";
   $("compare").hidden=!edits.length;
+  $("readPage").hidden=tool!=="edit" || !(info.canRead || info.needsReading);
   if(tool==="image") return;
   if (draft) return;
   const hasText = info.lines.length || info.changes.length;
@@ -197,7 +261,7 @@ function updatePanel() {
     tool === "check" ? t("Place a checkmark") : t("Place your text");
   $("instructions").textContent = tool === "edit" ?
     (hasText ? t("Tap text on the page to edit it. Use Add text to fill a blank.") :
-    t("This page may be a scan or use unsupported text. Use Add text or Checkmark to fill blanks.")) :
+    t(info.canRead || info.needsReading ? "This page is a picture. Read its text to edit it, or use Add text." : "This page has no text. Use Add text or Check to fill it in.")) :
     t("Tap the page where the lower left corner should sit. Adjust the position before applying.");
   $("outlines").hidden = tool !== "edit" || !hasText;
   const list = $("historyList");
@@ -226,18 +290,22 @@ function updatePanel() {
 
 function warn() {
   const change = info.changes.find(c => c.id === draft.id);
-  const label = change?.label || (selected ? t("Original PDF font") : t("Enter text to preview"));
-  $("match").textContent = label.startsWith("Substitute: ") ? t(label, "الخط البديل "+label.slice(12)) : t(label);
+  const label = change?.label || (selected ? selected.ocr ? "Matched to the scan" : "Original PDF font" : t("Enter text to preview"));
+  const [kind,font] = label.split(": ");
+  $("match").textContent = font ? t(label, t(kind)+": "+t(font)) : t(label);
   $("match").classList.toggle("sub",label.startsWith("Substitute"));
   $("warning").textContent = "";
   $("fitText").hidden = true;
+  if (selected?.doubt?.length) $("warning").textContent = t("Check this against the picture: ")+selected.doubt.join(", ");
   if (!change || !draft.text) return;
   $("fitText").hidden = !selected || change.width <= selected.width + .1;
   const {x,y,width,size} = change;
   const others = [...info.lines.filter(l => !info.changes.some(c => c.id === l.id)), ...info.changes];
+  // The checks below only fit level lines.
+  if (Math.abs(change.angle || 0) > .02) return;
   if (x < 0 || x+width > info.w || y-size*.8 < 0 || y > info.h) {
     $("warning").textContent = t("Text extends beyond the page. Adjust the size or position.");
-  } else if (others.some(t => t.id !== draft.id && t.width && Math.abs(t.y-y) < .78*Math.min(t.size,size)
+  } else if (others.some(t => t.id !== draft.id && t.width && !(Math.abs(t.angle || 0) > .02) && Math.abs(t.y-y) < .78*Math.min(t.size,size)
      && x+width > t.x+1 && x < t.x+t.width-1)) {
     $("warning").textContent = t("Possible overlap. Check the preview or reduce the size.");
   } else if (selected && width > selected.width+1) {
@@ -246,6 +314,7 @@ function warn() {
 }
 
 function selectLine(line, edit) {
+  tell("");
   selected = line;
   draft = edit ? {...edit} : {id:line.id,page,text:line.text,size:line.size,face:"auto",
     color:line.color,track:0,dx:0,dy:0};
@@ -253,7 +322,7 @@ function selectLine(line, edit) {
   $("textLabel").hidden = $("fontInfo").hidden = $("spaceLabel").hidden = !!draft.check;
   $("textActions").hidden=!!draft.check;
   $("value").value = draft.text;
-  $("face").replaceChildren(new Option(line ? line.name : t("Helvetica (default)"), "auto"));
+  $("face").replaceChildren(new Option(line ? line.ocr ? t("Match the scan") : line.name : t("Helvetica (default)"), "auto"));
   for (const family of ["Helvetica","Helvetica-Bold","Helvetica-Oblique","Times-Roman","Times-Bold","Times-Italic","Courier","Courier-Bold"]) {
     $("face").add(new Option(family,family));
   }
@@ -272,8 +341,9 @@ function selectLine(line, edit) {
 }
 
 function showSource(line) {
-  const size = line && Number(line.size.toFixed(3));
-  const spacing = line && Number(line.spacing.toFixed(3));
+  const size = line && Number(line.size.toFixed(line.ocr ? 1 : 3));
+  const spacing = line && Number((line.spacing || 0).toFixed(3));
+  if (line?.ocr) return $("source").textContent = t("Read from the picture · about "+size+" pt","مقروء من الصورة · نحو "+size+" نقطة");
   $("source").textContent = line ? t(
     "Original · " + size + " pt · " + spacing + " pt spacing",
     "الخط الأصلي · " + size + " نقطة · التباعد " + spacing + " نقطة"
@@ -376,6 +446,8 @@ async function navigate(index) {
     $("desk").scrollTo(0,0);
     pictures.clear();
     drawTargets();
+    // In a long scan, reading starts from the button, so turning pages stays quick.
+    if (info.needsReading && info.count <= 5) await readPictures(true);
   }
   setBusy(false);
   return ok;
@@ -396,10 +468,9 @@ async function save() {
   setBusy(true);
   tell(t("Preparing PDF…"),0);
   try {
-    const result = await request(file,{page,edits,export:true});
-    download(result,"edited");
+    download(await context.exportPDF(),"edited");
     saved=snapshot();
-    tell(t("Copy ready. Check Safari downloads."));
+    tell(t("Copy ready. Check your downloads."));
   } catch (error) {
     tell(error.message);
   } finally {
@@ -429,6 +500,7 @@ $("targets").onclick = event => {
   if (!check) copiedStyle=null;
   if (check) preview();
 };
+$("readPage").onclick = () => run(() => readPictures(false));
 $("show").onchange = () => $("targets").classList.toggle("show",$("show").checked);
 tools.forEach(btn => btn.onclick = () => choose(btn.dataset.tool));
 $("inspector").oninput = preview;
