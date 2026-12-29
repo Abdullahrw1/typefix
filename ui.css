@@ -131,7 +131,6 @@ nav button,form label,#source,#match,#warning{font-size:14px}
 
 #home section{min-width:0}
 #home h1{font-size:clamp(42px,5.1vw,72px)}
-#photos{margin-right:20px}
 #home .link{font-size:15px}
 nav .tools{flex-wrap:wrap;gap:2px}
 nav .tools button{padding:6px 9px}
@@ -178,7 +177,7 @@ nav .tools{flex:1 1 100%;justify-content:center}
 }
 @media(max-width:760px){
 #home h1{font-size:clamp(38px,10.7vw,60px)}
-#photos,#home #sample{width:auto;margin:10px 0 0}
+#home #sample{width:auto;margin:10px 0 0}
 #home #sample{float:right}
 nav{gap:3px;padding:5px 10px}
 nav .tools{display:grid;grid-template-columns:repeat(4,1fr);gap:0}
@@ -210,13 +209,11 @@ header #privacy,header #actions{margin-inline-start:0;margin-inline-end:0}
 [dir=rtl] .pages{margin-left:0;margin-inline-start:auto}
 [dir=rtl] .pages button span{display:inline-block;transform:scaleX(-1)}
 [dir=rtl] #historyList button,[dir=rtl] #matches button{text-align:start}
-[dir=rtl] #photos{margin-right:0;margin-inline-end:20px}
 [dir=rtl] .open{flex-wrap:wrap}
 @media(max-width:760px){
   header #language{padding:4px 8px;min-height:36px}
   [dir=rtl] #editor aside{border:0}
   [dir=rtl] .pages{margin-inline:auto}
-  [dir=rtl] #home #photos{margin-inline-end:0}
   [dir=rtl] #home #sample{float:left}
   [dir=rtl] nav .tools button{font-size:13px}
 }
@@ -227,7 +224,7 @@ header #privacy,header #actions{margin-inline-start:0;margin-inline-end:0}
 }
 
 .links{display:flex;flex-wrap:wrap;gap:4px 22px;margin-top:12px}
-#home .links .link,#home .links #photos,#home .links #sample{width:auto;float:none;margin:0}
+#home .links .link,#home .links #sample{width:auto;float:none;margin:0}
 button#privacy{font-weight:400;font-size:14px;margin:0}
 .target.doubt{border-bottom:2px solid #d97706;background:#ffb34733}
 #readPage{display:block;margin:16px 0 0;width:100%;min-height:42px;border:1px solid var(--blue);color:var(--blue);font-size:14px}

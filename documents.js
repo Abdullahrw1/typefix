@@ -19,23 +19,6 @@ export async function sampleLetter(){
   doc.getPage(0).drawImage(logo,{x:490,y:618,width:48,height:48});
   return output(doc);
 }
-export async function photoPDF(files){
-  if(!files.length)throw Error(t("Choose a photo."));
-  const doc=await PDFDocument.create();
-  for(const file of files){
-    const photo=await pictureCanvas(file,2400), canvas=document.createElement("canvas");
-    canvas.width=photo.width;canvas.height=photo.height;
-    const ctx=canvas.getContext("2d");
-    ctx.fillStyle="white";ctx.fillRect(0,0,canvas.width,canvas.height);
-    ctx.drawImage(photo,0,0);
-    const pic=await doc.embedJpg(canvas.toDataURL("image/jpeg",.94));
-    const [width,height]=canvas.width>canvas.height?[842,595]:[595,842];
-    const box=pic.scaleToFit(width-36,height-36);
-    doc.addPage([width,height]).drawImage(pic,{...box,x:(width-box.width)/2,y:(height-box.height)/2});
-    canvas.width=canvas.height=photo.width=photo.height=0;
-  }
-  return output(doc);
-}
 function button(label,action,title){
   const el=document.createElement("button");
   el.textContent=label;
@@ -45,13 +28,6 @@ function button(label,action,title){
 }
 
 export function setupDocuments({state,run,tell,commit,applyChanges,exportPDF,download,openFile,navigate,choose,selectLine,askPassword}){
-  $("photos").onclick=()=>$("photoFiles").click();
-  $("photoFiles").onchange=async()=>{
-    const files=Array.from($("photoFiles").files);
-    $("photoFiles").value="";
-    try{if(files.length)await openFile(await photoPDF(files),"Photos.pdf");}
-    catch(error){tell(error.message);}
-  };
   let matches=[];
   function clearMatches(){
     matches=[];$("matches").replaceChildren();$("replaceAll").hidden=true;
